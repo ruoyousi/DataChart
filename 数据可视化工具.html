@@ -68,19 +68,62 @@
     </nav>
 
     <!-- 主内容区 -->
-    <main class="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<main class="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <!-- 欢迎信息 -->
         <section class="mb-10">
             <h1 class="text-[clamp(1.75rem,3vw,2.5rem)] font-bold text-gray-900 mb-2">数据可视化工具</h1>
             <p class="text-gray-600 max-w-3xl">上传您的Excel或CSV文件，快速生成交互式图表和可视化报表，帮助您更好地理解和展示数据。</p>
         </section>
 
-        <!-- 上传区域 -->
-        <section id="upload" class="mb-12">
+        
+        <div class="grid grid-cols-5 gap-6">
+            <!-- 左侧：图表展示（3/5） -->
+            <div class="col-span-3 min-w-0">
+<!-- 图表展示区域 -->
+        <section class="mb-12">
             <div class="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
-                <h2 class="text-xl font-semibold mb-4 flex items-center">
-                    <i class="fa-solid fa-cloud-upload text-primary mr-2"></i> 上传数据
-                </h2>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-semibold flex items-center">
+                        <i class="fa-solid fa-chart-area text-primary mr-2"></i> 图表展示
+                    </h2>
+                    <button id="copy-chart" class="px-3 py-1.5 rounded-md text-sm text-gray-600 hover:text-primary hover:bg-gray-100 transition-colors duration-200 flex items-center border border-gray-300" title="复制图表图片到剪贴板">
+                        <i class="fa-solid fa-copy mr-1"></i> 复制
+                    </button>
+                </div>
+                
+                <div id="chart-container" class="hidden relative min-h-96">
+                    <canvas id="chart-canvas"></canvas>
+                </div>
+                
+                <div id="no-chart-message" class="h-96 flex items-center justify-center text-gray-400">
+                    <div class="text-center">
+                        <i class="fa-solid fa-chart-line text-5xl mb-4"></i>
+                        <p>上传数据并生成图表后将在此处显示</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        
+            </div>
+
+            <!-- 右侧：Tabs 上传/可视化/导出（2/5） -->
+            <div class="col-span-2 min-w-0">
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="flex flex-wrap border-b border-gray-200 bg-gray-50 rounded-t-xl">
+            <button type="button" class="tab-btn flex-1 px-4 py-3 text-sm font-medium text-gray-500 hover:text-primary transition-colors duration-200" data-tab="upload">
+                <i class="fa-solid fa-cloud-upload mr-1"></i> 上传数据
+            </button>
+            <button type="button" class="tab-btn flex-1 px-4 py-3 text-sm font-medium text-gray-500 hover:text-primary transition-colors duration-200" data-tab="visualize">
+                <i class="fa-solid fa-chart-pie mr-1"></i> 可视化设置
+            </button>
+            <button type="button" class="tab-btn flex-1 px-4 py-3 text-sm font-medium text-gray-500 hover:text-primary transition-colors duration-200" data-tab="settings">
+                <i class="fa-solid fa-download mr-1"></i> 导出设置
+            </button>
+        </div>
+
+            <div id="tab-upload" class="tab-panel p-6">
+
                 
                 <div id="drop-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors duration-200 cursor-pointer mb-6">
                     <input type="file" id="file-input" class="hidden" accept=".xlsx,.xls,.csv">
@@ -130,16 +173,11 @@
                     </div>
                 </div>
             </div>
-        </section>
 
-        <!-- 可视化区域 -->
-        <section id="visualize" class="mb-12">
-            <div class="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
-                <h2 class="text-xl font-semibold mb-4 flex items-center">
-                    <i class="fa-solid fa-chart-pie text-primary mr-2"></i> 可视化设置
-                </h2>
+            <div id="tab-visualize" class="tab-panel p-6 hidden">
+
                 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="space-y-4">
                     <!-- 图表类型选择 -->
                     <div class="bg-gray-50 p-4 rounded-lg">
                         <h3 class="font-medium mb-3">图表类型</h3>
@@ -239,41 +277,11 @@
                     <i class="fa-solid fa-refresh mr-2"></i> 生成图表
                 </button>
             </div>
-        </section>
 
-        <!-- 图表展示区域 -->
-        <section class="mb-12">
-            <div class="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-xl font-semibold flex items-center">
-                        <i class="fa-solid fa-chart-area text-primary mr-2"></i> 图表展示
-                    </h2>
-                    <button id="copy-chart" class="px-3 py-1.5 rounded-md text-sm text-gray-600 hover:text-primary hover:bg-gray-100 transition-colors duration-200 flex items-center border border-gray-300" title="复制图表图片到剪贴板">
-                        <i class="fa-solid fa-copy mr-1"></i> 复制
-                    </button>
-                </div>
-                
-                <div id="chart-container" class="hidden relative min-h-96">
-                    <canvas id="chart-canvas"></canvas>
-                </div>
-                
-                <div id="no-chart-message" class="h-96 flex items-center justify-center text-gray-400">
-                    <div class="text-center">
-                        <i class="fa-solid fa-chart-line text-5xl mb-4"></i>
-                        <p>上传数据并生成图表后将在此处显示</p>
-                    </div>
-                </div>
-            </div>
-        </section>
+            <div id="tab-settings" class="tab-panel p-6 hidden">
 
-        <!-- 导出设置 -->
-        <section id="settings" class="mb-12">
-            <div class="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
-                <h2 class="text-xl font-semibold mb-4 flex items-center">
-                    <i class="fa-solid fa-download text-primary mr-2"></i> 导出设置
-                </h2>
                 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-4">
                     <!-- 导出格式 -->
                     <div class="bg-gray-50 p-4 rounded-lg">
                         <h3 class="font-medium mb-3">导出格式</h3>
@@ -341,8 +349,11 @@
                     <i class="fa-solid fa-download mr-2"></i> 导出图表
                 </button>
             </div>
-        </section>
-    </main>
+        </div>
+            </div>
+        </div>
+</main>
+
 
     <!-- 通知组件 -->
     <div id="notification" class="fixed top-4 right-4 p-4 rounded-lg shadow-lg transform transition-all duration-300 translate-x-full opacity-0 z-50 flex items-center">
@@ -1477,6 +1488,26 @@ chartsData.forEach(function(cd, i){
                 notification.style.opacity = '0';
             }, 3000);
         }
+        
+        // ===== Tabs 切换（上传数据 / 可视化设置 / 导出设置）=====
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabPanels = document.querySelectorAll('.tab-panel');
+        function activateTab(tabName) {
+            tabBtns.forEach(b => {
+                const on = b.dataset.tab === tabName;
+                b.classList.toggle('tab-active', on);
+                b.classList.toggle('text-primary', on);
+                b.classList.toggle('text-gray-500', !on);
+                b.style.borderBottom = on ? '2px solid #165DFF' : '2px solid transparent';
+            });
+            tabPanels.forEach(p => {
+                p.classList.toggle('hidden', p.id !== 'tab-' + tabName);
+            });
+        }
+        activateTab('upload');
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+        });
         
         // 默认选中第一个导出选项
         document.querySelector('.export-option').classList.add('bg-primary/10', 'text-primary');
