@@ -253,7 +253,7 @@
                     </button>
                 </div>
                 
-                <div id="chart-container" class="hidden relative h-96">
+                <div id="chart-container" class="hidden relative min-h-96">
                     <canvas id="chart-canvas"></canvas>
                 </div>
                 
@@ -985,8 +985,17 @@
             // 销毁旧图表
             destroyExistingCharts();
             
+            // 确保单图画布存在（从多图切回单图时 #chart-canvas 可能已被移除）
+            let targetCanvas = chartCanvas;
+            if (!chartCanvas.isConnected) {
+                chartContainer.innerHTML = '';
+                targetCanvas = document.createElement('canvas');
+                targetCanvas.id = 'chart-canvas';
+                chartContainer.appendChild(targetCanvas);
+            }
+            
             // 创建新图表
-            chart = new Chart(chartCanvas, config);
+            chart = new Chart(targetCanvas, config);
             
             // 显示图表容器，隐藏无图表消息
             chartContainer.classList.remove('hidden');
@@ -1108,7 +1117,13 @@
                 const canvas = document.createElement('canvas');
                 canvas.className = 'dynamic-chart-canvas';
                 canvas.height = 220;
-                card.appendChild(canvas);
+                // 固定高度容器：Chart.js 在 maintainAspectRatio:false + responsive 下
+                // 会填满父容器，若无明确高度则反复撑高导致容器不断膨胀
+                const chartBox = document.createElement('div');
+                chartBox.className = 'relative';
+                chartBox.style.height = '240px';
+                chartBox.appendChild(canvas);
+                card.appendChild(chartBox);
                 
                 grid.appendChild(card);
                 
