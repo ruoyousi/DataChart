@@ -192,6 +192,10 @@
                                 <button type="button" id="add-y-axis" class="mt-2 px-3 py-1.5 rounded-md text-sm text-primary border border-primary/30 hover:bg-primary/10 transition-colors duration-200 flex items-center">
                                     <i class="fa-solid fa-plus mr-1"></i> 添加指标
                                 </button>
+                                <div class="mt-3 flex items-center">
+                                    <input type="checkbox" id="dual-y-axis" class="h-4 w-4 text-primary focus:ring-primary/50 border-gray-300 rounded">
+                                    <label for="dual-y-axis" class="ml-2 block text-sm text-gray-700">双Y轴（左/右，最多2个指标）</label>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -371,7 +375,13 @@
         const yAxisSelectors = document.getElementById('y-axis-selectors');
         const addYAxisBtn = document.getElementById('add-y-axis');
         const yAxisCountLabel = document.getElementById('y-axis-count');
+        const dualYAxis = document.getElementById('dual-y-axis');
         const MAX_Y_AXIS = 5;
+        const MAX_DUAL_Y_AXIS = 2;
+        // 动态获取当前Y轴上限（双Y轴模式下限2个）
+        function getMaxYAxis() {
+            return dualYAxis && dualYAxis.checked ? MAX_DUAL_Y_AXIS : MAX_Y_AXIS;
+        }
         const chartTitle = document.getElementById('chart-title');
         const showLegend = document.getElementById('show-legend');
         const showGrid = document.getElementById('show-grid');
@@ -667,15 +677,17 @@
             yAxisSelectors.querySelectorAll('.y-axis-remove').forEach((btn, index) => {
                 btn.classList.toggle('hidden', count <= 1);
             });
-            addYAxisBtn.disabled = count >= MAX_Y_AXIS;
-            addYAxisBtn.classList.toggle('opacity-50', count >= MAX_Y_AXIS);
+            const maxY = getMaxYAxis();
+            addYAxisBtn.disabled = count >= maxY;
+            addYAxisBtn.classList.toggle('opacity-50', count >= maxY);
         }
         
         // 添加Y轴指标
         addYAxisBtn.addEventListener('click', () => {
             const currentCount = yAxisSelectors.querySelectorAll('.y-axis-row').length;
-            if (currentCount >= MAX_Y_AXIS) {
-                showNotification('提示', `最多支持${MAX_Y_AXIS}个指标`, 'info');
+            const maxY = getMaxYAxis();
+            if (currentCount >= maxY) {
+                showNotification('提示', `最多支持${maxY}个指标`, 'info');
                 return;
             }
             
@@ -712,6 +724,24 @@
             updateYAxisCount();
         });
         
+        // 双Y轴开关：开启时裁剪到最多2个指标
+        dualYAxis.addEventListener('change', () => {
+            if (dualYAxis.checked) {
+                // 注意：querySelectorAll 返回静态 NodeList，remove 不会改变其 length，
+                // 因此必须每次循环重新查询，否则 while 条件恒真导致死循环
+                let removed = 0;
+                while (yAxisSelectors.querySelectorAll('.y-axis-row').length > MAX_DUAL_Y_AXIS) {
+                    const rows = yAxisSelectors.querySelectorAll('.y-axis-row');
+                    rows[rows.length - 1].remove();
+                    removed++;
+                }
+                if (removed > 0) {
+                    showNotification('提示', `双Y轴模式最多支持${MAX_DUAL_Y_AXIS}个指标，已移除${removed}个`, 'info');
+                }
+            }
+            updateYAxisCount();
+        });
+
         // 初始设置Y轴删除按钮状态
         yAxisSelectors.querySelector('.y-axis-remove').addEventListener('click', () => {
             // 初始单行不可删除（按钮隐藏）
@@ -789,6 +819,12 @@
                 return;
             }
             
+            const dualAxis = dualYAxis.checked;
+            if (dualAxis && yAxisIndices.length > MAX_DUAL_Y_AXIS) {
+                showNotification('错误', `双Y轴模式最多支持${MAX_DUAL_Y_AXIS}个指标`, 'error');
+                return;
+            }
+            
             if (yAxisIndices.includes(xAxisIndex)) {
                 showNotification('错误', 'X轴和Y轴不能选择同一列', 'error');
                 return;
@@ -846,7 +882,7 @@
                 type: chartType,
                 data: {
                     labels: labels,
-                    datasets: buildDatasets(chartType, series, labels.length)
+                    datasets: buildDatasets(chartType, series, labels.length, dualAxis)
                 },
                 options: {
                     responsive: true,
@@ -911,7 +947,27 @@
                                     return value;
                                 }
                             }
-                        }
+                        },
+                        ...(dualAxis ? {
+                            y1: {
+                                position: 'right',
+                                grid: {
+                                    drawOnChartArea: false
+                                },
+                                ticks: {
+                                    color: '#4E5969',
+                                    callback: function(value) {
+                                        // 格式化大数字
+                                        if (value >= 1000 && value < 1000000) {
+                                            return (value / 1000).toFixed(1) + 'k';
+                                        } else if (value >= 1000000) {
+                                            return (value / 1000000).toFixed(1) + 'M';
+                                        }
+                                        return value;
+                                    }
+                                }
+                            }
+                        } : {})
                     },
                     animations: {
                         tension: {
@@ -936,7 +992,7 @@
         });
         
         // 构建多系列datasets（每个指标用不同主色）
-        function buildDatasets(chartType, series, labelCount) {
+        function buildDatasets(chartType, series, labelCount, dualAxis) {
             const datasets = [];
             series.forEach((s, si) => {
                 // 每个指标分配一个主色，再生成该指标内不同透明度的色板
@@ -945,7 +1001,9 @@
                     label: s.label,
                     data: s.data,
                     backgroundColor: palette,
-                    borderWidth: 1
+                    borderWidth: 1,
+                    // 双Y轴模式下：第1个挂左轴(y)，第2个挂右轴(y1)
+                    ...(dualAxis ? { yAxisID: si === 1 ? 'y1' : 'y' } : {})
                 };
                 // 折线图需要边框色
                 if (chartType === 'line') {
