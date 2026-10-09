@@ -178,10 +178,20 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Y轴/数值</label>
-                                <select id="y-axis-select" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors duration-200">
-                                    <option value="">请选择...</option>
-                                </select>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Y轴/数值 <span id="y-axis-count" class="text-xs text-gray-400">(1)</span></label>
+                                <div id="y-axis-selectors" class="space-y-2">
+                                    <div class="flex items-center y-axis-row">
+                                        <select class="y-axis-select flex-1 p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors duration-200">
+                                            <option value="">请选择...</option>
+                                        </select>
+                                        <button type="button" class="y-axis-remove ml-2 p-2 text-gray-400 hover:text-red-500 transition-colors duration-200 hidden" title="移除指标">
+                                            <i class="fa-solid fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <button type="button" id="add-y-axis" class="mt-2 px-3 py-1.5 rounded-md text-sm text-primary border border-primary/30 hover:bg-primary/10 transition-colors duration-200 flex items-center">
+                                    <i class="fa-solid fa-plus mr-1"></i> 添加指标
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -341,6 +351,7 @@
         let chart = null;
         let selectedTheme = 'blue';
         let customColor = '#165DFF';
+        let multiCharts = [];
         
         // DOM 元素
         const dropArea = document.getElementById('drop-area');
@@ -357,7 +368,10 @@
         const tableHeader = document.getElementById('table-header');
         const tableBody = document.getElementById('table-body');
         const xAxisSelect = document.getElementById('x-axis-select');
-        const yAxisSelect = document.getElementById('y-axis-select');
+        const yAxisSelectors = document.getElementById('y-axis-selectors');
+        const addYAxisBtn = document.getElementById('add-y-axis');
+        const yAxisCountLabel = document.getElementById('y-axis-count');
+        const MAX_Y_AXIS = 5;
         const chartTitle = document.getElementById('chart-title');
         const showLegend = document.getElementById('show-legend');
         const showGrid = document.getElementById('show-grid');
@@ -591,7 +605,12 @@
         function populateColumnSelectors() {
             // 清空选择器
             xAxisSelect.innerHTML = '<option value="">请选择...</option>';
-            yAxisSelect.innerHTML = '<option value="">请选择...</option>';
+            
+            // 为所有Y轴下拉框填充选项
+            const ySelects = yAxisSelectors.querySelectorAll('.y-axis-select');
+            ySelects.forEach(sel => {
+                sel.innerHTML = '<option value="">请选择...</option>';
+            });
             
             // 添加列选项
             data[0].forEach((column, index) => {
@@ -600,10 +619,12 @@
                 xOption.textContent = column;
                 xAxisSelect.appendChild(xOption);
                 
-                const yOption = document.createElement('option');
-                yOption.value = index;
-                yOption.textContent = column;
-                yAxisSelect.appendChild(yOption);
+                ySelects.forEach(sel => {
+                    const yOption = document.createElement('option');
+                    yOption.value = index;
+                    yOption.textContent = column;
+                    sel.appendChild(yOption);
+                });
             });
         }
         
@@ -614,18 +635,88 @@
             fileInfo.classList.add('hidden');
             dataPreview.classList.add('hidden');
             xAxisSelect.innerHTML = '<option value="">请选择...</option>';
-            yAxisSelect.innerHTML = '<option value="">请选择...</option>';
+            resetYAxisSelectors();
             
             // 如果有图表，销毁它
-            if (chart) {
-                chart.destroy();
-                chart = null;
-                chartContainer.classList.add('hidden');
-                noChartMessage.classList.remove('hidden');
-            }
+            destroyExistingCharts();
+            chartContainer.classList.add('hidden');
+            noChartMessage.classList.remove('hidden');
+            chartContainer.innerHTML = '';
             
             showNotification('信息', '文件已移除', 'info');
         });
+        
+        // 重置Y轴选择器为单个初始状态
+        function resetYAxisSelectors() {
+            yAxisSelectors.innerHTML = `
+                <div class="flex items-center y-axis-row">
+                    <select class="y-axis-select flex-1 p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors duration-200">
+                        <option value="">请选择...</option>
+                    </select>
+                    <button type="button" class="y-axis-remove ml-2 p-2 text-gray-400 hover:text-red-500 transition-colors duration-200 hidden" title="移除指标">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>`;
+            updateYAxisCount();
+        }
+        
+        // 更新Y轴数量显示和删除按钮可见性
+        function updateYAxisCount() {
+            const count = yAxisSelectors.querySelectorAll('.y-axis-row').length;
+            yAxisCountLabel.textContent = `(${count})`;
+            yAxisSelectors.querySelectorAll('.y-axis-remove').forEach((btn, index) => {
+                btn.classList.toggle('hidden', count <= 1);
+            });
+            addYAxisBtn.disabled = count >= MAX_Y_AXIS;
+            addYAxisBtn.classList.toggle('opacity-50', count >= MAX_Y_AXIS);
+        }
+        
+        // 添加Y轴指标
+        addYAxisBtn.addEventListener('click', () => {
+            const currentCount = yAxisSelectors.querySelectorAll('.y-axis-row').length;
+            if (currentCount >= MAX_Y_AXIS) {
+                showNotification('提示', `最多支持${MAX_Y_AXIS}个指标`, 'info');
+                return;
+            }
+            
+            const row = document.createElement('div');
+            row.className = 'flex items-center y-axis-row';
+            
+            const sel = document.createElement('select');
+            sel.className = 'y-axis-select flex-1 p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors duration-200';
+            sel.innerHTML = '<option value="">请选择...</option>';
+            
+            // 如果有数据，填充列选项
+            if (data) {
+                data[0].forEach((column, index) => {
+                    const opt = document.createElement('option');
+                    opt.value = index;
+                    opt.textContent = column;
+                    sel.appendChild(opt);
+                });
+            }
+            
+            const rmBtn = document.createElement('button');
+            rmBtn.type = 'button';
+            rmBtn.className = 'y-axis-remove ml-2 p-2 text-gray-400 hover:text-red-500 transition-colors duration-200';
+            rmBtn.title = '移除指标';
+            rmBtn.innerHTML = '<i class="fa-solid fa-times"></i>';
+            rmBtn.addEventListener('click', () => {
+                row.remove();
+                updateYAxisCount();
+            });
+            
+            row.appendChild(sel);
+            row.appendChild(rmBtn);
+            yAxisSelectors.appendChild(row);
+            updateYAxisCount();
+        });
+        
+        // 初始设置Y轴删除按钮状态
+        yAxisSelectors.querySelector('.y-axis-remove').addEventListener('click', () => {
+            // 初始单行不可删除（按钮隐藏）
+        });
+        updateYAxisCount();
         
         // 图表类型选择
         document.querySelectorAll('.chart-type-option').forEach(option => {
@@ -679,36 +770,27 @@
             }
             
             const xAxisIndex = parseInt(xAxisSelect.value);
-            const yAxisIndex = parseInt(yAxisSelect.value);
             
-            if (isNaN(xAxisIndex) || isNaN(yAxisIndex)) {
-                showNotification('错误', '请选择X轴和Y轴数据列', 'error');
+            // 收集所有选中的Y轴
+            const yAxisSelects = yAxisSelectors.querySelectorAll('.y-axis-select');
+            const yAxisIndices = [];
+            yAxisSelects.forEach(sel => {
+                const val = parseInt(sel.value);
+                if (!isNaN(val)) yAxisIndices.push(val);
+            });
+            
+            if (isNaN(xAxisIndex)) {
+                showNotification('错误', '请选择X轴数据列', 'error');
                 return;
             }
             
-            if (xAxisIndex === yAxisIndex) {
+            if (yAxisIndices.length === 0) {
+                showNotification('错误', '请至少选择一个Y轴数据列', 'error');
+                return;
+            }
+            
+            if (yAxisIndices.includes(xAxisIndex)) {
                 showNotification('错误', 'X轴和Y轴不能选择同一列', 'error');
-                return;
-            }
-            
-            // 准备图表数据
-            const labels = [];
-            const values = [];
-            
-            // 从第2行开始，因为第1行是表头
-            for (let i = 1; i < data.length; i++) {
-                // 跳过空行
-                if (!data[i][xAxisIndex] || !data[i][yAxisIndex]) continue;
-                
-                labels.push(data[i][xAxisIndex]);
-                
-                // 尝试转换为数字
-                const value = parseFloat(data[i][yAxisIndex]);
-                values.push(isNaN(value) ? data[i][yAxisIndex] : value);
-            }
-            
-            if (labels.length === 0 || values.length === 0) {
-                showNotification('错误', '所选列中没有有效数据', 'error');
                 return;
             }
             
@@ -719,17 +801,52 @@
                 chartType = selectedChartType.dataset.type;
             }
             
-            // 准备图表配置
+            // 准备X轴标签（取第一个Y轴的有效数据行，保证各系列行对齐）
+            const labels = [];
+            for (let i = 1; i < data.length; i++) {
+                if (!data[i][xAxisIndex]) continue;
+                labels.push(data[i][xAxisIndex]);
+            }
+            
+            // 准备每个系列的数据
+            const series = [];
+            yAxisIndices.forEach((yIdx, si) => {
+                const yValues = [];
+                for (let i = 1; i < data.length; i++) {
+                    const raw = data[i][yIdx];
+                    if (raw === '' || raw === null || raw === undefined) {
+                        yValues.push(null);
+                        continue;
+                    }
+                    const value = parseFloat(raw);
+                    yValues.push(isNaN(value) ? raw : value);
+                }
+                series.push({
+                    index: yIdx,
+                    label: data[0][yIdx],
+                    data: yValues
+                });
+            });
+            
+            // 检查是否有有效数据
+            const hasData = series.some(s => s.data.some(v => v !== null));
+            if (labels.length === 0 || !hasData) {
+                showNotification('错误', '所选列中没有有效数据', 'error');
+                return;
+            }
+            
+            // 饼图/环形图：每个指标生成一张图
+            if (chartType === 'pie' || chartType === 'doughnut') {
+                renderMultipleCharts(chartType, xAxisIndex, series, labels);
+                return;
+            }
+            
+            // 柱状图/折线图/雷达图：多系列单图
             const config = {
                 type: chartType,
                 data: {
                     labels: labels,
-                    datasets: [{
-                        label: chartTitle.value || data[0][yAxisIndex],
-                        data: values,
-                        backgroundColor: getThemeColors(labels.length),
-                        borderWidth: 1
-                    }]
+                    datasets: buildDatasets(chartType, series, labels.length)
                 },
                 options: {
                     responsive: true,
@@ -741,7 +858,7 @@
                         },
                         title: {
                             display: true,
-                            text: chartTitle.value || `${data[0][yAxisIndex]} 图表`,
+                            text: chartTitle.value || `${series.map(s => s.label).join(' / ')} 图表`,
                             font: {
                                 size: 16,
                                 weight: 'bold'
@@ -760,7 +877,9 @@
                             usePointStyle: true,
                             callbacks: {
                                 label: function(context) {
-                                    return `${data[0][yAxisIndex]}: ${context.raw}`;
+                                    const s = series[context.datasetIndex];
+                                    const name = s ? s.label : data[0][context.datasetIndex];
+                                    return `${name}: ${context.raw}`;
                                 }
                             }
                         }
@@ -803,16 +922,8 @@
                 }
             };
             
-            // 特殊配置
-            if (chartType === 'pie' || chartType === 'doughnut') {
-                delete config.options.scales;
-                config.options.cutout = chartType === 'doughnut' ? '65%' : '0%';
-            }
-            
-            // 如果已有图表，销毁它
-            if (chart) {
-                chart.destroy();
-            }
+            // 销毁旧图表
+            destroyExistingCharts();
             
             // 创建新图表
             chart = new Chart(chartCanvas, config);
@@ -823,6 +934,166 @@
             
             showNotification('成功', '图表生成成功', 'success');
         });
+        
+        // 构建多系列datasets（每个指标用不同主色）
+        function buildDatasets(chartType, series, labelCount) {
+            const datasets = [];
+            series.forEach((s, si) => {
+                // 每个指标分配一个主色，再生成该指标内不同透明度的色板
+                const palette = getSeriesColors(si, labelCount);
+                const ds = {
+                    label: s.label,
+                    data: s.data,
+                    backgroundColor: palette,
+                    borderWidth: 1
+                };
+                // 折线图需要边框色
+                if (chartType === 'line') {
+                    ds.borderColor = getSeriesMainColor(si);
+                    ds.fill = false;
+                    ds.tension = 0.3;
+                }
+                if (chartType === 'radar') {
+                    ds.borderColor = getSeriesMainColor(si);
+                    ds.pointBackgroundColor = getSeriesMainColor(si);
+                }
+                datasets.push(ds);
+            });
+            return datasets;
+        }
+        
+        // 每个指标的主色（不同主色系）
+        const SERIES_MAIN_COLORS = [
+            [22, 93, 255],   // 蓝
+            [0, 191, 165],   // 绿
+            [156, 39, 176],  // 紫
+            [255, 82, 82],   // 红
+            [255, 193, 7]    // 黄
+        ];
+        
+        // 获取某个指标的主色（RGB数组）
+        function getSeriesMainColor(si) {
+            const c = SERIES_MAIN_COLORS[si % SERIES_MAIN_COLORS.length];
+            return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+        }
+        
+        // 获取某个指标的一组色板（该主色不同透明度）
+        function getSeriesColors(si, count) {
+            const c = SERIES_MAIN_COLORS[si % SERIES_MAIN_COLORS.length];
+            const alphas = [0.8, 0.6, 0.45, 0.35, 0.25, 0.15];
+            const result = [];
+            for (let i = 0; i < count; i++) {
+                result.push(`rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alphas[i % alphas.length]})`);
+            }
+            return result;
+        }
+        
+        // 销毁所有图表
+        function destroyExistingCharts() {
+            // 销毁主图表
+            if (chart) {
+                chart.destroy();
+                chart = null;
+            }
+            // 销毁多饼图图表
+            if (multiCharts && multiCharts.length) {
+                multiCharts.forEach(c => { if (c) c.destroy(); });
+                multiCharts = [];
+            }
+            // 清空动态canvas
+            const dynamicCanvases = document.querySelectorAll('.dynamic-chart-canvas');
+            dynamicCanvases.forEach(c => c.remove());
+        }
+        
+        // 渲染多张饼图/环形图（每个指标一张）
+        function renderMultipleCharts(chartType, xAxisIndex, series, labels) {
+            destroyExistingCharts();
+            
+            // 清空容器，重建多图表结构
+            chartContainer.classList.remove('hidden');
+            noChartMessage.classList.add('hidden');
+            
+            // 创建图表区域网格容器
+            const grid = document.createElement('div');
+            grid.id = 'multi-chart-grid';
+            grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-6';
+            chartContainer.innerHTML = '';
+            chartContainer.appendChild(grid);
+            
+            multiCharts = [];
+            
+            // 为每个指标创建一张饼图
+            series.forEach((s, si) => {
+                // 收集该指标非空数据
+                const pieLabels = [];
+                const pieValues = [];
+                for (let i = 0; i < labels.length; i++) {
+                    const v = s.data[i];
+                    if (v === null || v === undefined) continue;
+                    pieLabels.push(labels[i]);
+                    pieValues.push(v);
+                }
+                
+                // 每张饼图单独卡片
+                const card = document.createElement('div');
+                card.className = 'bg-gray-50 rounded-lg p-4';
+                
+                const title = document.createElement('h4');
+                title.className = 'text-sm font-medium mb-3 text-gray-700';
+                title.textContent = s.label;
+                card.appendChild(title);
+                
+                const canvas = document.createElement('canvas');
+                canvas.className = 'dynamic-chart-canvas';
+                canvas.height = 220;
+                card.appendChild(canvas);
+                
+                grid.appendChild(card);
+                
+                // 创建饼图（单指标不同主色）
+                const mainColor = getSeriesMainColor(si);
+                const palette = [];
+                for (let i = 0; i < pieValues.length; i++) {
+                    palette.push(`rgba(${SERIES_MAIN_COLORS[si % SERIES_MAIN_COLORS.length][0]}, ${SERIES_MAIN_COLORS[si % SERIES_MAIN_COLORS.length][1]}, ${SERIES_MAIN_COLORS[si % SERIES_MAIN_COLORS.length][2]}, ${[0.8, 0.65, 0.5, 0.4, 0.3, 0.2, 0.15][i % 7]})`);
+                }
+                
+                const cfg = {
+                    type: chartType,
+                    data: {
+                        labels: pieLabels,
+                        datasets: [{
+                            label: s.label,
+                            data: pieValues,
+                            backgroundColor: palette,
+                            borderColor: '#ffffff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: chartType === 'doughnut' ? '65%' : '0%',
+                        plugins: {
+                            legend: {
+                                display: showLegend.checked,
+                                position: 'bottom',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.label}: ${context.raw}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                };
+                
+                multiCharts.push(new Chart(canvas, cfg));
+            });
+            
+            showNotification('成功', `已生成 ${series.length} 张${chartType === 'doughnut' ? '环形' : '饼'}图`, 'success');
+        }
         
         // 根据主题获取颜色
         function getThemeColors(count) {
@@ -903,7 +1174,9 @@
         // 复制图表图片到剪贴板
         const copyChartBtn = document.getElementById('copy-chart');
         copyChartBtn.addEventListener('click', async () => {
-            if (!chart) {
+            // 支持单图和多饼图场景：取第一张图表
+            const sourceChart = chart || (multiCharts.length ? multiCharts[0] : null);
+            if (!sourceChart) {
                 showNotification('错误', '请先生成图表', 'error');
                 return;
             }
@@ -915,7 +1188,7 @@
                 }
                 
                 // 将图表canvas转为PNG图片（用toDataURL更可靠，toBlob在部分环境返回null）
-                const dataUrl = chart.canvas.toDataURL('image/png');
+                const dataUrl = sourceChart.canvas.toDataURL('image/png');
                 if (!dataUrl) {
                     showNotification('错误', '生成图表图片失败', 'error');
                     return;
@@ -940,7 +1213,8 @@
         
         // 导出图表
         exportChart.addEventListener('click', () => {
-            if (!chart) {
+            const sourceChart = chart || (multiCharts.length ? multiCharts[0] : null);
+            if (!sourceChart) {
                 showNotification('错误', '请先生成图表', 'error');
                 return;
             }
@@ -964,7 +1238,7 @@
             }
             
             // 复制原图表到临时canvas
-            tempCtx.drawImage(chart.canvas, 0, 0, width, height);
+            tempCtx.drawImage(sourceChart.canvas, 0, 0, width, height);
             
             // 导出逻辑
             try {
