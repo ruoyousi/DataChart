@@ -28,7 +28,7 @@ export const store = reactive({
   whiteBg: true,
 
   // --- 布局 ---
-  configExpanded: false, // 右侧设置面板展开/收缩（默认收缩，点击图表卡片右上角展开）
+  configExpanded: true, // 右侧设置面板展开/收缩（默认展开显示右侧 tabs，可点击图表卡片右上角收缩）
 
   // --- 图表实例 ---
   chart: null as any, // 单图 Chart 实例
