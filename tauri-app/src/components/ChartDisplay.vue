@@ -2,7 +2,6 @@
   <div class="panel-card chart-display">
     <div class="head">
       <h2>
-        <el-icon><TrendCharts /></el-icon>
         {{ t("chartDisplay.label") }}
       </h2>
       <div class="head-actions">

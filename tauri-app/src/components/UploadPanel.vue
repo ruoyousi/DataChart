@@ -35,41 +35,95 @@
       </div>
     </el-card>
 
-    <!-- 数据预览 -->
-    <div v-if="store.table" class="preview">
-      <h3>
-        <el-icon><DataAnalysis /></el-icon>
-        {{ t("upload.dataPreview") }}
-      </h3>
-      <el-table :data="previewRows" size="small" border max-height="280">
-        <el-table-column
-          v-for="(col, i) in header"
-          :key="i"
-          :prop="String(i)"
-          :label="col"
-          min-width="90"
-          show-overflow-tooltip
-        />
-      </el-table>
-      <p v-if="moreRows > 0" class="more">{{ t("upload.moreRows", { n: moreRows }) }}</p>
-    </div>
+    <!-- 数据预览 / 编辑数据 双 tab -->
+    <el-tabs v-model="previewTab" class="data-tabs">
+      <el-tab-pane :label="t('upload.dataPreview')" name="preview">
+        <el-empty v-if="!store.table" :description="t('upload.empty')" />
+        <template v-else>
+          <el-table :data="previewRows" size="small" border max-height="280">
+            <el-table-column
+              v-for="(col, i) in header"
+              :key="i"
+              :prop="String(i)"
+              :label="col"
+              min-width="90"
+              show-overflow-tooltip
+            />
+          </el-table>
+          <p v-if="moreRows > 0" class="more">{{ t("upload.moreRows", { n: moreRows }) }}</p>
+        </template>
+      </el-tab-pane>
+      <el-tab-pane :label="t('upload.editData')" name="edit">
+        <div class="edit-body">
+          <div class="edit-toolbar">
+            <el-button size="small" type="primary" @click="applyEdit">
+              <el-icon class="btn-icon"><RefreshRight /></el-icon>
+              {{ t("upload.refresh") }}
+            </el-button>
+          </div>
+          <el-input
+            v-model="store.editText"
+            type="textarea"
+            class="edit-area"
+            ref="taRef"
+            :placeholder="t('upload.editPlaceholder')"
+          />
+          <p class="edit-hint">{{ t("upload.delimiterHint") }}</p>
+        </div>
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
 import type { UploadFile } from "element-plus";
 import { store } from "../composables/store";
-import { handleFile, removeFile } from "../composables/useFileUpload";
+import { handleFile, removeFile, applyEditText } from "../composables/useFileUpload";
 
 const { t } = useI18n();
 const accept = ".xlsx,.xls,.csv";
+const previewTab = ref("preview");
+
+// 多行编辑框自适应窗口高度：底部撑到窗口（扣除下方提示文案、间隔与底部留白），随窗口缩放
+const taRef = ref<{ $el: HTMLElement } | null>(null);
+function syncTaHeight() {
+  const ta = taRef.value?.$el?.querySelector("textarea");
+  if (!ta) return;
+  const body = ta.closest(".edit-body") as HTMLElement | null;
+  const hintH = body?.querySelector(".edit-hint")?.clientHeight ?? 0;
+  const hintGap = 8; // textarea 与 hint 的间隔
+  const bottomPad = 8; // 底部留白
+  const h = Math.max(
+    80,
+    window.innerHeight - ta.getBoundingClientRect().top - 12 - hintH - hintGap - bottomPad
+  );
+  ta.style.height = h + "px";
+}
+onMounted(() => {
+  syncTaHeight();
+  window.addEventListener("resize", syncTaHeight);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("resize", syncTaHeight);
+});
+// 切到编辑数据 tab 时布局刚激活，延迟到稳定后再计算高度
+watch(previewTab, (v) => {
+  if (v === "edit") {
+    setTimeout(syncTaHeight, 60);
+    setTimeout(syncTaHeight, 220);
+  }
+});
 
 async function onChange(file: UploadFile) {
   if (file.raw) {
     await handleFile(file.raw);
   }
+}
+
+function applyEdit() {
+  applyEditText();
 }
 
 const header = computed(() =>
@@ -94,6 +148,7 @@ const moreRows = computed(() =>
 
 <style scoped>
 .upload-panel {
+  height: 100%;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -144,13 +199,56 @@ const moreRows = computed(() =>
   font-size: 12px;
   color: #909399;
 }
-.preview h3 {
-  margin: 4px 0 8px;
-  font-size: 15px;
-  font-weight: 600;
+.data-tabs :deep(.el-tabs__header) {
+  margin-bottom: 10px;
+}
+.data-tabs :deep(.el-tabs__item) {
+  font-weight: 500;
+}
+.data-tabs {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+}
+.data-tabs :deep(.el-tabs) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.data-tabs :deep(.el-tabs__content) {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.data-tabs :deep(.el-tab-pane[name="edit"]) {
+  height: 100%;
+}
+.edit-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.edit-toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+.edit-area {
+  flex: 1;
+  min-height: 0;
+}
+.edit-area :deep(.el-textarea__inner) {
+  resize: none;
+  font-family: Consolas, "Microsoft YaHei", monospace;
+  line-height: 1.5;
+}
+.edit-hint {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #909399;
 }
 .more {
   margin: 6px 0 0;

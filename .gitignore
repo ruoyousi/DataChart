@@ -6,6 +6,9 @@ tauri-app/src-tauri/target/
 dist/
 *.log
 
+# HTML 落地页自检截图
+website/_shots/
+
 # 系统
 .DS_Store
 Thumbs.db

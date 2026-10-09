@@ -21,21 +21,18 @@
             <el-tabs v-model="activeTab" stretch>
               <el-tab-pane name="upload">
                 <template #label>
-                  <el-icon class="tab-icon"><Upload /></el-icon>
                   <span>{{ t('upload.tab') }}</span>
                 </template>
                 <UploadPanel />
               </el-tab-pane>
               <el-tab-pane name="visualize">
                 <template #label>
-                  <el-icon class="tab-icon"><PieChart /></el-icon>
                   <span>{{ t('chartType.tab') }}</span>
                 </template>
                 <ChartConfigPanel />
               </el-tab-pane>
               <el-tab-pane name="settings">
                 <template #label>
-                  <el-icon class="tab-icon"><Download /></el-icon>
                   <span>{{ t('export.tab') }}</span>
                 </template>
                 <ExportPanel />

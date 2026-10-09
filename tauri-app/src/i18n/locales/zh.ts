@@ -2,7 +2,7 @@ export default {
   app: {
     title: "数据可视化工具",
     subtitle:
-      "上传您的Excel或CSV文件，快速生成交互式图表和可视化报表，帮助您更好地理解和展示数据。",
+      "上传Excel或CSV文件，快速生成交互式图表，帮助您更好地理解和展示数据。",
   },
   lang: {
     label: "语言",
@@ -19,6 +19,11 @@ export default {
     fileSize: "文件大小",
     remove: "移除文件",
     dataPreview: "数据预览",
+    editData: "编辑数据",
+    empty: "暂无数据",
+    refresh: "刷新",
+    editPlaceholder: "在此编辑或粘贴数据（CSV/TSV）",
+    delimiterHint: "支持 CSV（逗号）或 TSV（制表符）分隔，编辑后点击刷新",
     moreRows: "和 {n} 更多行",
     chooseFile: "选择文件",
     noFile: "未选择文件",
@@ -92,6 +97,7 @@ export default {
     uploadFailed: "处理文件时出错",
     readFailed: "读取文件时出错",
     fileRemoved: "文件已移除",
+    dataRefreshed: "数据已刷新",
     needUpload: "请先上传数据文件",
     needXAxis: "请选择 X 轴数据列",
     needYAxis: "请至少选择一个 Y 轴数据列",

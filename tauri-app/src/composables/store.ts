@@ -7,6 +7,7 @@ export const store = reactive({
   table: null as (string | number | null)[][] | null, // 首行为表头
   fileName: "",
   fileSize: "",
+  editText: "", // 编辑数据 tab 的多行编辑框内容（CSV/TSV 原始文本）
 
   // --- 图表配置 ---
   chartType: "bar" as ChartType,
