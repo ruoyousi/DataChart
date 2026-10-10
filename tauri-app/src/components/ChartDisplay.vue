@@ -5,7 +5,7 @@
         {{ t("chartDisplay.label") }}
       </h2>
       <div class="head-actions">
-        <el-button size="small" @click="copyChart">
+        <el-button size="small" data-testid="copy-chart" @click="copyChart">
           <el-icon class="btn-icon"><CopyDocument /></el-icon>
           {{ t("chartDisplay.copy") }}
         </el-button>
@@ -13,6 +13,7 @@
           size="small"
           text
           class="toggle-btn"
+          data-testid="toggle-panel"
           :title="store.configExpanded ? t('config.collapsePanel') : t('config.expandPanel')"
           @click="store.configExpanded = !store.configExpanded"
         >
@@ -26,9 +27,9 @@
 
     <div class="chart-area">
       <!-- 图表容器（由 useChart 渲染） -->
-      <div ref="containerEl" class="chart-box"></div>
+      <div ref="containerEl" class="chart-box" data-testid="chart-box"></div>
       <!-- 空状态提示（覆盖层，不占用容器） -->
-      <div v-if="!hasChart" class="empty">
+      <div v-if="!hasChart" class="empty" data-testid="chart-empty">
         <el-icon :size="48"><TrendCharts /></el-icon>
         <p>{{ t("chartDisplay.empty") }}</p>
       </div>

@@ -7,11 +7,13 @@
         :model-value="store.exportFormat"
         @update:model-value="(v: any) => (store.exportFormat = v)"
         class="format-group"
+        data-testid="format-group"
       >
         <el-radio-button
           v-for="f in formats"
           :key="f.key"
           :value="f.key"
+          :data-testid="`format-${f.key}`"
         >
           <el-icon class="type-icon"><component :is="f.icon" /></el-icon>
           {{ t(f.labelKey) }}
@@ -24,7 +26,7 @@
       <h3>{{ t("export.options") }}</h3>
       <div class="field">
         <label>{{ t("export.filename") }}</label>
-        <el-input v-model="store.exportFilename" clearable />
+        <el-input v-model="store.exportFilename" clearable data-testid="export-filename" />
       </div>
       <div class="field row2">
         <div class="half">
@@ -36,6 +38,7 @@
             :step="50"
             controls-position="right"
             style="width: 100%"
+            data-testid="export-width"
           />
         </div>
         <div class="half">
@@ -47,6 +50,7 @@
             :step="50"
             controls-position="right"
             style="width: 100%"
+            data-testid="export-height"
           />
         </div>
       </div>
@@ -54,6 +58,7 @@
         <el-checkbox
           :model-value="store.whiteBg"
           @update:model-value="(v: any) => (store.whiteBg = !!v)"
+          data-testid="white-bg"
         >
           {{ t("export.whiteBg") }}
         </el-checkbox>
@@ -61,7 +66,13 @@
     </div>
 
     <!-- 导出按钮 -->
-    <el-button type="primary" size="large" class="export-btn" @click="exportChart">
+    <el-button
+      type="primary"
+      size="large"
+      class="export-btn"
+      data-testid="export-btn"
+      @click="exportChart"
+    >
       <el-icon class="btn-icon"><Download /></el-icon>
       {{ t("export.export") }}
     </el-button>

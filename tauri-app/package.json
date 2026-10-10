@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test:e2e:browser": "wdio run ./wdio.browser.conf.ts",
+    "test:e2e:spike": "wdio run ./wdio.browser.conf.ts --spec ./e2e/spike/00-browser-mode-spike.spec.ts"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",

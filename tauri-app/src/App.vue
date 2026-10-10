@@ -3,37 +3,45 @@
     <div class="app-root">
       <header class="app-header">
         <div class="brand">
-          <h1>{{ t("app.title") }}</h1>
+          <h1 data-testid="app-title">{{ t("app.title") }}</h1>
           <p>{{ t("app.subtitle") }}</p>
         </div>
         <div class="lang-switch">
-          <el-radio-group :model-value="currentLocale" @update:model-value="setLocale">
-            <el-radio-button value="zh">{{ t("lang.zh") }}</el-radio-button>
-            <el-radio-button value="en">{{ t("lang.en") }}</el-radio-button>
+          <el-radio-group
+            data-testid="lang-switch"
+            :model-value="currentLocale"
+            @update:model-value="setLocale"
+          >
+            <el-radio-button value="zh" data-testid="lang-zh">{{ t("lang.zh") }}</el-radio-button>
+            <el-radio-button value="en" data-testid="lang-en">{{ t("lang.en") }}</el-radio-button>
           </el-radio-group>
         </div>
       </header>
 
-      <div class="app-main" :class="{ 'config-hidden': !store.configExpanded }">
+      <div
+        class="app-main"
+        data-testid="app-main"
+        :class="{ 'config-hidden': !store.configExpanded }"
+      >
         <ChartDisplay class="chart-column" />
-        <div class="config-column" v-show="store.configExpanded">
+        <div class="config-column" data-testid="config-column" v-show="store.configExpanded">
           <div class="config-tabs panel-card">
             <el-tabs v-model="activeTab" stretch>
               <el-tab-pane name="upload">
                 <template #label>
-                  <span>{{ t('upload.tab') }}</span>
+                  <span data-testid="tab-upload">{{ t('upload.tab') }}</span>
                 </template>
                 <UploadPanel />
               </el-tab-pane>
               <el-tab-pane name="visualize">
                 <template #label>
-                  <span>{{ t('chartType.tab') }}</span>
+                  <span data-testid="tab-visualize">{{ t('chartType.tab') }}</span>
                 </template>
                 <ChartConfigPanel />
               </el-tab-pane>
               <el-tab-pane name="settings">
                 <template #label>
-                  <span>{{ t('export.tab') }}</span>
+                  <span data-testid="tab-settings">{{ t('export.tab') }}</span>
                 </template>
                 <ExportPanel />
               </el-tab-pane>

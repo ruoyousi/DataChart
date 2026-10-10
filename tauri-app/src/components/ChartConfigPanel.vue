@@ -5,6 +5,7 @@
       <h3>{{ t("chartType.label") }}</h3>
       <el-radio-group
         class="chart-type-group"
+        data-testid="chart-type-group"
         :model-value="store.chartType"
         @update:model-value="(v: any) => (store.chartType = v)"
       >
@@ -12,6 +13,7 @@
           v-for="ct in chartTypes"
           :key="ct.key"
           :value="ct.key"
+          :data-testid="`chart-type-${ct.key}`"
         >
           <el-icon class="type-icon"><component :is="ct.icon" /></el-icon>
           {{ t(ct.labelKey) }}
@@ -30,6 +32,7 @@
           :placeholder="t('config.select')"
           clearable
           :disabled="!store.table"
+          data-testid="x-axis-select"
         >
           <el-option
             v-for="(col, i) in columns"
@@ -49,6 +52,7 @@
             :placeholder="t('config.select')"
             clearable
             :disabled="!store.table"
+            :data-testid="`y-axis-select-${ri}`"
           >
             <el-option
               v-for="(col, i) in columns"
@@ -62,6 +66,7 @@
             :model-value="row.type"
             @update:model-value="setYType(ri, $event)"
             class="y-type-select"
+            :data-testid="`y-type-select-${ri}`"
           >
             <el-option value="bar" :label="t('chartType.bar')" />
             <el-option value="line" :label="t('chartType.line')" />
@@ -72,18 +77,20 @@
             type="danger"
             @click="removeYRow(ri)"
             class="del-btn"
+            :data-testid="`remove-metric-${ri}`"
           >
             <el-icon><Delete /></el-icon>
           </el-button>
         </div>
         <div class="row-actions">
-          <el-button size="small" :disabled="yFull" @click="addYRow">
+          <el-button size="small" :disabled="yFull" data-testid="add-metric" @click="addYRow">
             <el-icon class="btn-icon"><Plus /></el-icon>
             {{ t("config.addMetric") }}
           </el-button>
           <el-checkbox
             :model-value="store.dualYAxis"
             @update:model-value="toggleDual"
+            data-testid="dual-y-axis"
           >
             {{ t("config.dualYAxis") }}
           </el-checkbox>
@@ -96,7 +103,7 @@
       <h3>{{ t("config.chartOptions") }}</h3>
       <div class="field">
         <label>{{ t("config.title") }}</label>
-        <el-input v-model="store.chartTitle" clearable />
+        <el-input v-model="store.chartTitle" clearable data-testid="chart-title" />
       </div>
       <div class="field">
         <label>{{ t("config.colorTheme") }}</label>
@@ -108,27 +115,34 @@
             :class="{ active: store.theme === th.key }"
             :style="{ background: th.color }"
             :title="t(th.labelKey)"
+            :data-testid="`theme-${th.key}`"
             @click="setTheme(th.key)"
           />
           <div
             class="theme custom"
             :class="{ active: store.theme === 'custom' }"
             :title="t('config.customColor')"
+            data-testid="theme-custom"
             @click="setTheme('custom')"
           >
             <input
               type="color"
               v-model="store.customColor"
+              data-testid="custom-color"
               @input="onCustomInput"
             />
           </div>
         </div>
       </div>
       <div class="field check-row">
-        <el-checkbox v-model="store.showLegend">{{ t("config.legend") }}</el-checkbox>
+        <el-checkbox v-model="store.showLegend" data-testid="show-legend">
+          {{ t("config.legend") }}
+        </el-checkbox>
       </div>
       <div class="field check-row">
-        <el-checkbox v-model="store.showGrid">{{ t("config.grid") }}</el-checkbox>
+        <el-checkbox v-model="store.showGrid" data-testid="show-grid">
+          {{ t("config.grid") }}
+        </el-checkbox>
       </div>
     </div>
 
@@ -137,6 +151,7 @@
       type="primary"
       size="large"
       class="generate"
+      data-testid="generate-chart"
       @click="generateChart"
     >
       <el-icon class="btn-icon"><MagicStick /></el-icon>

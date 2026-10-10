@@ -8,6 +8,7 @@
       :accept="accept"
       :on-change="onChange"
       class="drop-zone"
+      data-testid="upload-dropzone"
     >
       <div class="drop-inner">
         <el-icon :size="42" color="var(--el-color-primary)"><UploadFilled /></el-icon>
@@ -21,14 +22,14 @@
     </el-upload>
 
     <!-- 文件信息 -->
-    <el-card v-if="store.fileName" shadow="never" class="file-card">
+    <el-card v-if="store.fileName" shadow="never" class="file-card" data-testid="file-card">
       <div class="file-info">
         <el-icon :size="22" color="var(--el-color-primary)"><Document /></el-icon>
         <div class="meta">
-          <p class="name">{{ store.fileName }}</p>
-          <p class="size">{{ store.fileSize }}</p>
+          <p class="name" data-testid="file-name">{{ store.fileName }}</p>
+          <p class="size" data-testid="file-size">{{ store.fileSize }}</p>
         </div>
-        <el-button text type="danger" @click="removeFile">
+        <el-button text type="danger" data-testid="remove-file" @click="removeFile">
           <el-icon class="btn-icon"><Delete /></el-icon>
           {{ t("upload.remove") }}
         </el-button>
@@ -36,11 +37,20 @@
     </el-card>
 
     <!-- 数据预览 / 编辑数据 双 tab -->
-    <el-tabs v-model="previewTab" class="data-tabs">
-      <el-tab-pane :label="t('upload.dataPreview')" name="preview">
+    <el-tabs v-model="previewTab" class="data-tabs" data-testid="data-tabs">
+      <el-tab-pane name="preview">
+        <template #label>
+          <span data-testid="tab-preview">{{ t('upload.dataPreview') }}</span>
+        </template>
         <el-empty v-if="!store.table" :description="t('upload.empty')" />
         <template v-else>
-          <el-table :data="previewRows" size="small" border max-height="280">
+          <el-table
+            :data="previewRows"
+            size="small"
+            border
+            max-height="280"
+            data-testid="preview-table"
+          >
             <el-table-column
               v-for="(col, i) in header"
               :key="i"
@@ -50,13 +60,18 @@
               show-overflow-tooltip
             />
           </el-table>
-          <p v-if="moreRows > 0" class="more">{{ t("upload.moreRows", { n: moreRows }) }}</p>
+          <p v-if="moreRows > 0" class="more" data-testid="more-rows">
+            {{ t("upload.moreRows", { n: moreRows }) }}
+          </p>
         </template>
       </el-tab-pane>
-      <el-tab-pane :label="t('upload.editData')" name="edit">
+      <el-tab-pane name="edit">
+        <template #label>
+          <span data-testid="tab-edit">{{ t('upload.editData') }}</span>
+        </template>
         <div class="edit-body">
           <div class="edit-toolbar">
-            <el-button size="small" type="primary" @click="applyEdit">
+            <el-button size="small" type="primary" data-testid="refresh-edit" @click="applyEdit">
               <el-icon class="btn-icon"><RefreshRight /></el-icon>
               {{ t("upload.refresh") }}
             </el-button>
@@ -66,6 +81,7 @@
             type="textarea"
             class="edit-area"
             ref="taRef"
+            data-testid="edit-textarea"
             :placeholder="t('upload.editPlaceholder')"
           />
           <p class="edit-hint">{{ t("upload.delimiterHint") }}</p>

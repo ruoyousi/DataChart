@@ -7,7 +7,7 @@ export const config: Options.Testrunner = {
     tsNodeOpts: { project: './tsconfig.json' },
   },
 
-  specs: ['./e2e/spike/*.spec.ts'],
+  specs: ['./e2e/specs/**/*.spec.ts', './e2e/spike/*.spec.ts'],
   exclude: [],
 
   maxInstances: 1,

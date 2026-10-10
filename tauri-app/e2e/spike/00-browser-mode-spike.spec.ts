@@ -105,22 +105,30 @@ describe('Spike: Browser Mode 可行性验证', () => {
     });
     console.log('[S3] 表头 th 明细:', JSON.stringify(thDump, null, 2));
 
-    const headers = await $$('.el-table__header-wrapper th .cell');
-    const headerTexts = [];
-    for (const h of headers) {
-      const t = (await h.getText()).trim();
-      if (t) headerTexts.push(t);
-    }
+    // ⚠️ 教训（2026-10-10 实测）：断言表格文本**不要**用 WebDriver 的 getElementText / getText。
+    // 预览表格 4 列 × min-width 90px 会超出容器宽度，右侧被横向裁剪的列会被判定为
+    // 「未渲染」并返回空串，导致表头只读到 3 列、误判为数据缺失。
+    // 统一改用 browser.execute() 读 textContent —— 与可见性/裁剪无关，稳定可靠。
+    const headerTexts: string[] = await browser.execute(() => {
+      const ths = Array.from(
+        document.querySelectorAll('.el-table__header-wrapper th .cell')
+      );
+      return ths
+        .map((el) => (el.textContent ?? '').trim())
+        .filter((t) => t !== '');
+    });
     console.log('[S3] 表头:', JSON.stringify(headerTexts));
-    expect(headerTexts).toContain('月份');
-    expect(headerTexts).toContain('销售额');
-    expect(headerTexts).toContain('利润');
-    expect(headerTexts).toContain('成本');
+    expect(headerTexts).toEqual(['月份', '销售额', '利润', '成本']);
 
     // 断言 4：首行数据正确（证明不是空壳渲染）
-    const firstRowCells = await $$('.el-table__body-wrapper tbody tr:first-child td .cell');
-    const firstRow: string[] = [];
-    for (const c of firstRowCells) firstRow.push((await c.getText()).trim());
+    const firstRow: string[] = await browser.execute(() => {
+      const cells = Array.from(
+        document.querySelectorAll(
+          '.el-table__body-wrapper tbody tr:first-child td .cell'
+        )
+      );
+      return cells.map((el) => (el.textContent ?? '').trim());
+    });
     console.log('[S3] 首行数据:', JSON.stringify(firstRow));
     expect(firstRow[0]).toBe('一月');
     expect(firstRow[1]).toBe('1200');
@@ -177,7 +185,7 @@ describe('Spike: Browser Mode 可行性验证', () => {
 
   // ---------- 项 4 ----------
   it('S5: browser.execute() 可读渲染层状态（测试钩子可行性）', async () => {
-    // 当前项目尚未暴露 __DATACHART__ 钩子，先验证 execute 读 DOM/canvas 的能力
+    // __DATACHART__ 测试钩子已在 main.ts 以 import.meta.env.DEV 门控暴露（release 零残留）
     const state = await browser.execute(() => {
       const hook = (window as any).__DATACHART__;
       const canvas = document.querySelector('.chart-box canvas');
@@ -191,6 +199,7 @@ describe('Spike: Browser Mode 可行性验证', () => {
       ).map((e) => e.textContent?.trim());
       return {
         hookPresent: !!hook,
+        storePresent: !!hook?.store,
         canvasPresent: !!canvas,
         canvasW: canvas ? (canvas as HTMLCanvasElement).width : 0,
         title: document.querySelector('.brand h1')?.textContent ?? '',
@@ -200,7 +209,8 @@ describe('Spike: Browser Mode 可行性验证', () => {
     });
     console.log('[S5] 渲染层可读状态:', JSON.stringify(state, null, 2));
 
-    expect(state.hookPresent).toBe(false); // 预期：钩子尚未添加
+    expect(state.hookPresent).toBe(true); // 钩子已暴露
+    expect(state.storePresent).toBe(true); // 且能读到 store
     expect(state.title).toContain('数据可视化');
     expect(state.mainTabs).toEqual(['上传数据', '可视化设置', '导出设置']);
     // 记录歧义证据：宽松选择器会多匹配 2 个内嵌 tab
