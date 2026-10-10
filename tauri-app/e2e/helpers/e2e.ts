@@ -171,6 +171,70 @@ export async function isTestIdDisabled(testid: string): Promise<boolean> {
   }, testid);
 }
 
+/** 元素是否可见（offsetParent 不为 null 且 display 非 none，兼容 v-show） */
+export async function isTestIdVisible(testid: string): Promise<boolean> {
+  return browser.execute((tid: string) => {
+    const el = document.querySelector(`[data-testid="${tid}"]`) as HTMLElement | null;
+    if (!el) return false;
+    return el.offsetParent !== null && getComputedStyle(el).display !== 'none';
+  }, testid);
+}
+
+/**
+ * 用假实现替换 navigator.clipboard（浏览器 headless 下真实剪贴板有权限限制）。
+ * 返回后可通过 readCopyCalls() 读取 write() 收到的 ClipboardItem 数量。
+ */
+export async function mockClipboard(): Promise<void> {
+  await browser.execute(() => {
+    const w = window as any;
+    w.__COPY_CALLS__ = 0;
+    if (!w.ClipboardItem) {
+      w.ClipboardItem = class {
+        constructor(_items: any) {}
+      };
+    }
+    const fake = {
+      write: async (items: any[]) => {
+        w.__COPY_CALLS__ += Array.isArray(items) ? items.length : 1;
+      },
+    };
+    try {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: fake });
+    } catch {
+      (navigator as any).clipboard = fake;
+    }
+  });
+}
+
+/** 取消 navigator.clipboard（模拟不支持剪贴板的环境） */
+export async function removeClipboard(): Promise<void> {
+  await browser.execute(() => {
+    try {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    } catch {
+      (navigator as any).clipboard = undefined;
+    }
+  });
+}
+
+/** 读取剪贴板 mock 记录到的 write 次数 */
+export async function readCopyCalls(): Promise<number> {
+  return browser.execute(() => (window as any).__COPY_CALLS__ ?? 0);
+}
+
+/** 让指定 IPC 命令在调用时抛错（用于验证 catch 分支） */
+export async function failIpcCommand(cmd: string): Promise<void> {
+  await browser.execute((bad: string) => {
+    const w = window as any;
+    const inner = w.__TAURI_INTERNALS__;
+    const orig = inner.invoke;
+    inner.invoke = async (c: string, a: any, o: any) => {
+      if (c === bad) throw new Error('E2E forced failure: ' + bad);
+      return orig(c, a, o);
+    };
+  }, cmd);
+}
+
 /** 读取 i18n 当前 locale（依赖 DEV hook） */
 export async function currentLocale(): Promise<string | null> {
   return browser.execute(
