@@ -18,8 +18,8 @@ app.use(ElementPlus);
 app.use(i18n);
 app.mount("#app");
 
-// 仅开发/测试构建暴露内部状态，供 e2e 断言 store（release 构建会被静态剔除，零残留）
+// 仅开发/测试构建暴露内部状态，供 e2e 断言 store / i18n（release 构建会被静态剔除，零残留）
 if (import.meta.env.DEV) {
-  (window as any).__DATACHART__ = { store };
+  (window as any).__DATACHART__ = { store, i18n };
 }
 

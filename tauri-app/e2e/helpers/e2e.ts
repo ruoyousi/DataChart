@@ -83,7 +83,8 @@ export async function expectToast(text: string, timeout = 6000): Promise<void> {
 /** 读取关键 store 状态快照（依赖 DEV 构建暴露的 window.__DATACHART__） */
 export async function getStoreSnapshot(): Promise<any> {
   return browser.execute(() => {
-    const s = (window as any).__DATACHART__?.store;
+    const hook = (window as any).__DATACHART__;
+    const s = hook?.store;
     if (!s) return { hookPresent: false };
     const plain = (v: any) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
     return {
@@ -97,6 +98,12 @@ export async function getStoreSnapshot(): Promise<any> {
       yAxisRows: plain(s.yAxisRows),
       chartType: s.chartType,
       theme: s.theme,
+      customColor: s.customColor,
+      chartTitle: s.chartTitle,
+      showLegend: s.showLegend,
+      showGrid: s.showGrid,
+      dualYAxis: s.dualYAxis,
+      locale: hook?.i18n?.global?.locale?.value ?? null,
       exportFormat: s.exportFormat,
       exportFilename: s.exportFilename,
       exportWidth: s.exportWidth,
@@ -149,6 +156,61 @@ export async function isSelectDisabled(testid: string): Promise<boolean> {
     const input = root.querySelector('input');
     return root.classList.contains('is-disabled') || !!input?.disabled;
   }, testid);
+}
+
+/** 元素是否处于禁用态（el-button 的 is-disabled / disabled 属性） */
+export async function isTestIdDisabled(testid: string): Promise<boolean> {
+  return browser.execute((tid: string) => {
+    const root = document.querySelector(`[data-testid="${tid}"]`) as HTMLElement | null;
+    if (!root) throw new Error(`未找到元素: ${tid}`);
+    return (
+      root.classList.contains('is-disabled') ||
+      (root as HTMLButtonElement).disabled === true ||
+      !!root.querySelector('button[disabled]')
+    );
+  }, testid);
+}
+
+/** 读取 i18n 当前 locale（依赖 DEV hook） */
+export async function currentLocale(): Promise<string | null> {
+  return browser.execute(
+    () => (window as any).__DATACHART__?.i18n?.global?.locale?.value ?? null
+  );
+}
+
+/** 读取 localStorage 中持久化的语言 */
+export async function savedLocale(): Promise<string | null> {
+  return browser.execute(() => {
+    try {
+      return localStorage.getItem('data-chart-lang');
+    } catch {
+      return null;
+    }
+  });
+}
+
+/** 读取当前图表实例的 series 类型数组（混合图断言用） */
+export async function chartDatasetTypes(): Promise<string[] | null> {
+  return browser.execute(() => {
+    const c = (window as any).__DATACHART__?.store?.chart;
+    if (!c) return null;
+    return c.data.datasets.map((d: any) => d.type ?? c.config.type);
+  });
+}
+
+/** 读取当前图表实例的若干 option（图例/网格/标题是否生效） */
+export async function chartOptionProbe(): Promise<any> {
+  return browser.execute(() => {
+    const c = (window as any).__DATACHART__?.store?.chart;
+    if (!c) return null;
+    const o = c.options;
+    return {
+      legendDisplay: o?.plugins?.legend?.display ?? null,
+      titleText: o?.plugins?.title?.text ?? null,
+      xGridDisplay: o?.scales?.x?.grid?.display ?? null,
+      yScaleCount: Object.keys(o?.scales ?? {}).filter((k) => k.startsWith('y')).length,
+    };
+  });
 }
 
 /** 当前所有 el-select 下拉的可见状态 */
