@@ -99,6 +99,9 @@ export async function getStoreSnapshot(): Promise<any> {
       theme: s.theme,
       exportFormat: s.exportFormat,
       exportFilename: s.exportFilename,
+      exportWidth: s.exportWidth,
+      exportHeight: s.exportHeight,
+      whiteBg: s.whiteBg,
       configExpanded: !!s.configExpanded,
       hasChart: !!s.chart,
       chartTypeActual: s.chart?.config?.type ?? null,
@@ -261,6 +264,32 @@ export async function setTextareaValue(testid: string, value: string): Promise<v
       )!.set!;
       setter.call(el, val);
       el.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    testid,
+    value
+  );
+}
+
+/**
+ * 设置 el-input / el-input-number 的值（用原生 setter + input/change 事件，
+ * 保证 v-model 生效；el-input-number 需要 change + blur 才提交）。
+ */
+export async function setInputValue(testid: string, value: string): Promise<void> {
+  await browser.execute(
+    (tid: string, val: string) => {
+      const node = document.querySelector(`[data-testid="${tid}"]`);
+      const el = (node && node.tagName === 'INPUT'
+        ? node
+        : node?.querySelector('input')) as HTMLInputElement | null;
+      if (!el) throw new Error(`未找到 input: ${tid}`);
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value'
+      )!.set!;
+      setter.call(el, val);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      el.blur();
     },
     testid,
     value
