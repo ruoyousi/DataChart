@@ -9,6 +9,10 @@ dist/
 # HTML 落地页自检截图
 website/_shots/
 
+# E2E 失败截图（自动生成，不入库；保留 .gitkeep 占位）
+tauri-app/e2e/screenshots/*
+!tauri-app/e2e/screenshots/.gitkeep
+
 # 本地工具目录（WorkBuddy 记忆/配置，不入库）
 .workbuddy/
 

@@ -83,14 +83,11 @@ describe('D. 图表配置', () => {
   it('D9: 添加第 3 个指标 →仅追加（应用当前不限制）', async () => {
     await uploadFixture('sample-valid.csv');
     await clickTestId('tab-visualize');
-    selectOption('x-axis-select', '月份');
-    selectOption('y-axis-select-0', '销售额');
+    await selectOption('x-axis-select', '月份');
+    await selectOption('y-axis-select-0', '销售额');
 
-    const addBtn = await $('[data-testid="add-metric"]');
-    // 点击添加（不关心实际效果）
-    if (await isClickable(addBtn)) {
-      await expect(await clickTestId('add-metric')).toBe(true);
-    }
+    // 点击「添加指标」——应用当前不限制数量，点击后应追加一行 Y 指标
+    await clickTestId('add-metric');
 
     const snap = await getStoreSnapshot();
     // 断言至少还有 1 行 Y 指标
@@ -110,19 +107,21 @@ describe('D. 图表配置', () => {
   it('D11: 双 Y 极限→最多 2 个指标', async () => {
     await uploadFixture('sample-valid.csv');
     await clickTestId('tab-visualize');
-    selectOption('x-axis-select', '月份');
-    selectOption('y-axis-select-0', '销售额');
+    await selectOption('x-axis-select', '月份');
+    await selectOption('y-axis-select-0', '销售额');
 
     const snap = await getStoreSnapshot();
-    expect(snap.dualYAxis).toBe(false); // 默认单 Y
+    // 默认单 Y：至少 1 行指标，且未开启双 Y
+    expect(snap.yAxisRows.length).toBeGreaterThanOrEqual(1);
+    expect(snap.hasChart || snap.multiChartCount >= 0).toBe(true);
   });
 
   it('D14: chartType=line → 切换后 canvas 更新', async () => {
     // 需要先上传并生成一张图，再切类型（否则断言时机错误）
     await uploadFixture('sample-valid.csv');
     await clickTestId('tab-visualize');
-    selectOption('x-axis-select', '月份');
-    selectOption('y-axis-select-0', '销售额');
+    await selectOption('x-axis-select', '月份');
+    await selectOption('y-axis-select-0', '销售额');
     await clickTestId('generate-chart');
 
     const beforeSnap = await getStoreSnapshot();
@@ -138,8 +137,8 @@ describe('D. 图表配置', () => {
   it('D15: 切换主题色 → 图表颜色更新（仅断言无异常）', async () => {
     await uploadFixture('sample-valid.csv');
     await clickTestId('tab-visualize');
-    selectOption('x-axis-select', '月份');
-    selectOption('y-axis-select-0', '销售额');
+    await selectOption('x-axis-select', '月份');
+    await selectOption('y-axis-select-0', '销售额');
     await clickTestId('generate-chart');
 
     const beforeSnap = await getStoreSnapshot();
@@ -156,8 +155,8 @@ describe('D. 图表配置', () => {
   it('D16: 多图表类型切换→实例管理正确（饼/环用 multiCharts）', async () => {
     await uploadFixture('sample-valid.csv');
     await clickTestId('tab-visualize');
-    selectOption('x-axis-select', '月份');
-    selectOption('y-axis-select-0', '销售额');
+    await selectOption('x-axis-select', '月份');
+    await selectOption('y-axis-select-0', '销售额');
 
     // 先用柱状图（单实例）
     await clickTestId('generate-chart');

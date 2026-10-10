@@ -82,7 +82,6 @@ export default {
     jpgNotSupport: "当前仅支持 PNG 导出，JPG 暂不可用",
     htmlNotSupport: "HTML 导出需配合浏览器下载器使用（应用会生成数据 URI）",
     svgNotSupport: "SVG 导出需要额外的库支持",
-    pdfNotSupport: "PDF 导出需要额外的库支持",
   },
   chartDisplay: {
     label: "图表展示",

@@ -41,144 +41,84 @@ function collectSnapshots(): ChartSnapshot[] {
   return charts;
 }
 
-// PDF 导出函数（使用 jsPDF）
-async function exportPDF(): Promise<void> {
-  try {
-    const { default: html2canvas } = await import("html2canvas");
-    const { jsPDF } = await import("jspdf");
-
-    const source = store.chart || (store.multiCharts.length ? store.multiCharts[0] : null);
-    if (!source) throw new Error("No chart selected");
-
-    // 使用 html2canvas 将图表渲染为 canvas
-    const canvas = await html2canvas(source.canvas, {
-      backgroundColor: store.whiteBg ? "#ffffff" : undefined,
-      scale: Math.max(
-        Number(store.exportWidth) / source.naturalWidth || 1,
-        Number(store.exportHeight) / source.naturalHeight || 1,
-      ),
-      useCORS: true,
-      logging: false,
-    });
-
-    // 创建 PDF
-    const doc = new jsPDF({
-      format: "a4",
-      orientation: "portrait",
-      hotfixFactor: 1.05,
-    });
-
-    // 将 canvas 添加到 PDF
-    const imgData = canvas.toDataURL("image/png");
-    const imgWidth = 210 * (source.naturalWidth / Number(store.exportWidth || 800));
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-    doc.addImage(imgData, "PNG", 15, 15, imgWidth - 30, imgHeight);
-    
-    // 添加页脚（可选）
-    doc.setFontSize(8);
-    doc.setTextColor(150);
-    const pageCount = doc.internal.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-      doc.setPage(i);
-      doc.setFontSize(8);
-      doc.text(`Page ${i} of ${pageCount}`, 14, 30);
-    }
-
-    // 保存 PDF
-    const path = await save({
-      defaultPath: `${store.exportFilename || "chart"}.pdf`,
-      filters: [{ name: "PDF", extensions: ["pdf"] }],
-    });
-
-    if (path) {
-      await writeFile(path, new Uint8Array(atob(imgData.split(",")[1]).length));
-      ElMessage.success(t("notify.exportSuccess", { name: "chart.pdf" }));
-    }
-  } catch (e) {
-    console.error("PDF 导出失败:", e);
-    ElMessage.error(t("notify.exportFailed"));
+/**
+ * 将图表 canvas 渲染成指定宽高的离屏 canvas。
+ * 与 png/jpg 导出共用，保证三种图片类格式视觉一致（白底、尺寸可控）。
+ */
+function renderChartCanvas(
+  sourceCanvas: HTMLCanvasElement,
+  width: number,
+  height: number,
+  whiteBg: boolean
+): HTMLCanvasElement {
+  const temp = document.createElement("canvas");
+  temp.width = width;
+  temp.height = height;
+  const ctx = temp.getContext("2d")!;
+  if (whiteBg) {
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, width, height);
   }
+  ctx.drawImage(sourceCanvas, 0, 0, width, height);
+  return temp;
 }
 
-// PNG/JPG 导出函数（原生 canvas）
-async function exportImage(format: string): Promise<void> {
-  try {
-    const source = store.chart || (store.multiCharts.length ? store.multiCharts[0] : null);
-    if (!source) throw new Error("No chart selected");
+/**
+ * 导出 PDF：使用 jsPDF，把图表绘制到 A4 页面内（等比缩放 + 居中）。
+ * 图片源优先取离屏 canvas 的 PNG dataURL，避免 html2canvas 对 Chart.js
+ * 高分屏 canvas 的二次采样导致模糊。
+ */
+async function exportPDF(
+  sourceCanvas: HTMLCanvasElement,
+  filename: string,
+  width: number,
+  height: number,
+  whiteBg: boolean
+): Promise<void> {
+  const { jsPDF } = await import("jspdf");
 
-    const width = Number(store.exportWidth) || 800;
-    const height = Number(store.exportHeight) || 600;
+  const pngCanvas = renderChartCanvas(sourceCanvas, width, height, whiteBg);
+  const imgData = pngCanvas.toDataURL("image/png");
 
-    const temp = document.createElement("canvas");
-    temp.width = width;
-    temp.height = height;
-    const ctx = temp.getContext("2d")!;
-    
-    if (store.whiteBg) {
-      ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, width, height);
-    }
-    
-    // 绘制当前图表
-    const chartCanvas = source.canvas;
-    const scale = Math.max(width / chartCanvas.width || 1, height / chartCanvas.height || 1);
-    ctx.drawImage(chartCanvas, 0, 0, width, height);
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 10;
+  const maxW = pageW - margin * 2;
+  const maxH = pageH - margin * 2;
 
-    // 导出为图像数据
-    const mime = format === "png" ? "image/png" : "image/jpeg";
-    const quality = format === "jpeg" ? 0.95 : undefined;
-    const dataUrl = temp.toDataURL(mime, quality);
-    
-    await save({
-      defaultPath: `${store.exportFilename || "chart"}.${format === "png" ? "png" : "jpg"}`,
-      filters: [{ name: format.toUpperCase(), extensions: [format] }],
+  // 等比缩放，完整落入页面内
+  const scale = Math.min(maxW / width, maxH / height);
+  const imgW = width * scale;
+  const imgH = height * scale;
+  const x = (pageW - imgW) / 2;
+  const y = (pageH - imgH) / 2;
+
+  doc.addImage(imgData, "PNG", x, y, imgW, imgH);
+
+  // 页脚页码
+  const pageCount = doc.getNumberOfPages();
+  doc.setFontSize(8);
+  doc.setTextColor(150);
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.text(`${i} / ${pageCount}`, pageW - margin, pageH - 4, {
+      align: "right",
     });
-
-    const bytes = base64ToBytes(dataUrl.split(",")[1]);
-    const path = await save({
-      defaultPath: `${store.exportFilename || "chart"}.${format === "png" ? "png" : "jpg"}`,
-    });
-
-    if (path) {
-      await writeFile(path, bytes);
-      ElMessage.success(t("notify.exportSuccess", { name: `chart.${format === "png" ? "png" : "jpg"}` }));
-    }
-  } catch (e) {
-    console.error("图像导出失败:", e);
-    ElMessage.error(t("notify.exportFailed"));
   }
+
+  const pdfBytes = new Uint8Array(doc.output("arraybuffer"));
+
+  const path = await save({
+    defaultPath: `${filename}.pdf`,
+    filters: [{ name: "PDF", extensions: ["pdf"] }],
+  });
+  if (!path) return;
+  await writeFile(path, pdfBytes);
+  ElMessage.success(t("notify.exportSuccess", { name: `${filename}.pdf` }));
 }
 
-// HTML 导出函数
-async function exportHTML(): Promise<void> {
-  try {
-    const html = buildSinglePageHtml(
-      store.chartTitle || "数据图表",
-      collectSnapshots()
-    );
-    if (!html) {
-      ElMessage.error(t("notify.exportHtmlFailed"));
-      return;
-    }
-    
-    await save({
-      defaultPath: `${store.exportFilename || "chart"}.html`,
-      filters: [{ name: "HTML", extensions: ["html"] }],
-    });
-
-    await writeFile(
-      await save(),
-      new TextEncoder().encode(html)
-    );
-    ElMessage.success(t("notify.exportSuccess", { name: "chart.html" }));
-  } catch (e) {
-    console.error("HTML 导出失败:", e);
-    ElMessage.error(t("notify.exportFailed"));
-  }
-}
-
-// 主导出函数
+// 导出图表（弹出系统保存对话框）
 export async function exportChart(): Promise<void> {
   const source =
     store.chart || (store.multiCharts.length ? store.multiCharts[0] : null);
@@ -188,66 +128,59 @@ export async function exportChart(): Promise<void> {
   }
 
   const format = store.exportFormat;
+  const filename = store.exportFilename || "chart";
+  const width = Number(store.exportWidth) || 800;
+  const height = Number(store.exportHeight) || 600;
+  const whiteBg = store.whiteBg;
+
+  if (format === "svg") {
+    ElMessage.info(t("export.svgNotSupport"));
+    return;
+  }
 
   try {
-    // SVG 不支持导出
-    if (format === "svg") {
-      ElMessage.info(t("export.svgNotSupport"));
+    // pdf：jsPDF 落盘
+    if (format === "pdf") {
+      await exportPDF(source.canvas, filename, width, height, whiteBg);
       return;
     }
 
-    // PDF 导出（使用 jsPDF）  
-    if (format === "pdf") {
-      await exportPDF();
-    }
-    
-    // PNG/JPG 图像导出
-    else if (format === "png" || format === "jpg") {
-      await exportImage(format);
-    }
-
-    // HTML 导出
-    else if (format === "html") {
-      await exportHTML();
-    }
-    
-    // PNG 默认格式（原生 canvas）
-    else {
-      await save({
-        defaultPath: `${store.exportFilename || "chart"}.png`,
-      });
-      
-      const sourceCanvas = store.chart?.canvas;
-      if (sourceCanvas) {
-        const temp = document.createElement("canvas");
-        temp.width = Number(store.exportWidth) || 800;
-        temp.height = Number(store.exportHeight) || 600;
-        
-        const ctx = temp.getContext("2d")!;
-        if (store.whiteBg) {
-          ctx.fillStyle = "white";
-          ctx.fillRect(0, 0, temp.width, temp.height);
-        }
-        
-        const scale = Math.max(temp.width / sourceCanvas.width || 1, temp.height / sourceCanvas.height || 1);
-        ctx.drawImage(sourceCanvas, 0, 0, temp.width, temp.height);
-
-        const dataUrl = temp.toDataURL("image/png");
-        const bytes = base64ToBytes(dataUrl.split(",")[1]);
-        
-        await save({
-          defaultPath: `${store.exportFilename || "chart"}.png`,
-        });
-
-        const path = await save();
-        if (path) {
-          await writeFile(path, bytes);
-          ElMessage.success(t("notify.exportSuccess", { name: "chart.png" }));
-        }
+    // html：单页模板落盘
+    if (format === "html") {
+      const html = buildSinglePageHtml(
+        store.chartTitle || "数据图表",
+        collectSnapshots()
+      );
+      if (!html) {
+        ElMessage.error(t("notify.exportHtmlFailed"));
+        return;
       }
+      const path = await save({
+        defaultPath: `${filename}.html`,
+        filters: [{ name: "HTML", extensions: ["html"] }],
+      });
+      if (!path) return;
+      await writeFile(path, new TextEncoder().encode(html));
+      ElMessage.success(t("notify.exportSuccess", { name: `${filename}.html` }));
+      return;
     }
+
+    // png / jpg：临时 canvas 指定尺寸绘制
+    const temp = renderChartCanvas(source.canvas, width, height, whiteBg);
+
+    const isPng = format === "png";
+    const mime = isPng ? "image/png" : "image/jpeg";
+    const dataUrl = temp.toDataURL(mime, isPng ? undefined : 0.95);
+    const ext = isPng ? "png" : "jpg";
+    const path = await save({
+      defaultPath: `${filename}.${ext}`,
+      filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
+    });
+    if (!path) return;
+    await writeFile(path, base64ToBytes(dataUrl.split(",")[1]));
+    ElMessage.success(t("notify.exportSuccess", { name: `${filename}.${ext}` }));
   } catch (e) {
-    console.error("导出图表出错:", e);
+    console.error("导出图表出错", e);
     ElMessage.error(t("notify.exportFailed"));
   }
 }

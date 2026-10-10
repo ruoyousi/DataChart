@@ -80,7 +80,6 @@ export default {
     pdf: "PDF Document",
     html: "HTML Page",
     svgNotSupport: "SVG export requires additional library support",
-    pdfNotSupport: "PDF export requires additional library support",
     jpgNotSupport: "PNG export only is currently supported; JPG is not available",
     htmlNotSupport: "HTML export generates a data URI for browser download (no built-in file save)",
   },
