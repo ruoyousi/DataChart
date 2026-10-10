@@ -2,7 +2,7 @@ export default {
   app: {
     title: "数据可视化工具",
     subtitle:
-      "上传Excel或CSV文件，快速生成交互式图表，帮助您更好地理解和展示数据。",
+      "上传Excel、CSV或TSV文件，快速生成交互式图表，帮助您更好地理解和展示数据。",
   },
   lang: {
     label: "语言",
@@ -13,7 +13,7 @@ export default {
     tab: "上传数据",
     drop: "拖放文件到此处，或",
     browse: "浏览文件",
-    support: "支持 .xlsx, .xls, .csv 格式",
+    support: "支持 .xlsx, .xls, .csv, .tsv 格式",
     progress: "上传进度",
     fileName: "文件名",
     fileSize: "文件大小",
@@ -91,7 +91,7 @@ export default {
     error: "错误",
     success: "成功",
     info: "提示",
-    uploadInvalid: "请上传 Excel 或 CSV 文件",
+    uploadInvalid: "请上传 Excel、CSV 或 TSV 文件",
     notEnoughData: "文件中没有足够的数据",
     uploadSuccess: "文件上传成功",
     uploadFailed: "处理文件时出错",

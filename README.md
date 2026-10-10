@@ -4,7 +4,7 @@
 
 ## 📋 功能特性
 
-- 学生成绩查询与导入
+- 数据文件导入与解析（支持 `.xlsx` / `.xls` / `.csv` / `.tsv`）
 - 成绩图表可视化（使用 Chart.js）
 - Excel 文件导出功能
 - 多语言支持（国际化和本地化）
@@ -12,14 +12,15 @@
 
 ## 🌍 测试环境状态
 
-> ✅ **项目已加入 e2e 测试环境**
+> ✅ **L1 e2e 测试已落地并通过（WebdriverIO + Tauri Browser Mode）**
 
-当前项目正在 e2e（端到端）测试环境中进行测试：
-
-- 🧪 自动化测试框架：Cypress / Playwright (根据团队选择)
-- 🔗 测试仓库链接：[待补充]
-- 📊 测试结果看板：[待补充]
-- 🚀 测试环境分支：`e2e-test-environment`
+- 🧪 测试框架：WebdriverIO 9 + `@wdio/tauri-service`（Browser Mode，Chrome 驱动，**无需 Rust 工具链**）
+- ⚙️ 配置文件：`tauri-app/wdio.browser.conf.ts`
+- ▶️ 运行命令：`cd tauri-app && npm run test:e2e:browser`（全量）/ `npm run test:e2e:spike`（环境自检）
+- 📦 用例位置：`tauri-app/e2e/specs/`（A 外壳 / B 上传 / C 编辑 / D 图表配置 / F 导出 / G 黄金路径）
+- 🧰 公共封装：`tauri-app/e2e/helpers/e2e.ts`（上传、下拉选择、IPC 拦截、store 快照等）
+- ✅ 当前状态：7 个文件 / 32 条用例全绿；`vue-tsc --noEmit` 通过
+- 🔗 测试仓库：本仓库（`main` 分支）
 
 ## 🛠️ 技术栈
 

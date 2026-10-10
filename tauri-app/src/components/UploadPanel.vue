@@ -99,7 +99,7 @@ import { store } from "../composables/store";
 import { handleFile, removeFile, applyEditText } from "../composables/useFileUpload";
 
 const { t } = useI18n();
-const accept = ".xlsx,.xls,.csv";
+const accept = ".xlsx,.xls,.csv,.tsv";
 const previewTab = ref("preview");
 
 // 多行编辑框自适应窗口高度：底部撑到窗口（扣除下方提示文案、间隔与底部留白），随窗口缩放

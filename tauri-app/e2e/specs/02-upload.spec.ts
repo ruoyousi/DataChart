@@ -1,6 +1,6 @@
 /**
  * B 组：数据上传与解析
- * 覆盖 P0：B1、B2、B3、B5、B7、B12
+ * 覆盖 P0：B1、B2、B3、B5、B6、B7、B12
  */
 import {
   openApp,
@@ -50,10 +50,21 @@ describe('B. 数据上传与解析', () => {
     expect(snap.rowCount).toBe(13);
   });
 
-  it('B5: 制表符分隔的内容按 TSV 正确分列（detectDelimiter 优先制表符）', async () => {
-    // 注意：应用 accept 与 handleFile 只接受 .xlsx/.xls/.csv，**上传 .tsv 会被直接拒绝**；
-    // TSV 分列能力实际存在于「内容含制表符」的解析路径（文件或编辑数据粘贴）。
-    // 这里用 .csv 扩展名 + 制表符内容验证 detectDelimiter；纯 .tsv 的粘贴路径见 C5。
+  it('B5: 上传 .tsv 文件，按制表符正确分列（强制 tab 解析）', async () => {
+    await uploadFixture('sample.tsv');
+    await $('[data-testid="preview-table"]').waitForExist({ timeout: 15_000 });
+
+    expect(await textOf('file-name')).toBe('sample.tsv');
+    expect(await previewHeaders()).toEqual(['季度', '营收', '支出']);
+    expect(await previewRow(0)).toEqual(['Q1', '3200', '2100']);
+
+    const snap = await getStoreSnapshot();
+    expect(snap.hasTable).toBe(true);
+    expect(snap.rowCount).toBe(5);
+  });
+
+  it('B6: .csv 扩展名但内容为制表符分隔时，detectDelimiter 优先按制表符分列', async () => {
+    // 容错路径：后缀与真实分隔符不一致时由 detectDelimiter 自动探测
     await uploadFixture('sample-tab.csv');
     await $('[data-testid="preview-table"]').waitForExist({ timeout: 15_000 });
 

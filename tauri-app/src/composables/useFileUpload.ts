@@ -25,8 +25,9 @@ function detectDelimiter(text: string): string {
 }
 
 // 解析 CSV/TSV 文本为二维数组（首行为表头），失败返回 null
-function parseText(text: string): (string | null)[][] | null {
-  const delim = detectDelimiter(text);
+// forcedDelim 指定时（如 .tsv 扩展名）跳过自动探测，强制使用该分隔符
+function parseText(text: string, forcedDelim?: string): (string | null)[][] | null {
+  const delim = forcedDelim ?? detectDelimiter(text);
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
   if (lines.length <= 1) return null;
   return lines.map((line) =>
@@ -42,7 +43,8 @@ export async function handleFile(file: File): Promise<boolean> {
   const valid =
     file.name.endsWith(".xlsx") ||
     file.name.endsWith(".xls") ||
-    file.name.endsWith(".csv");
+    file.name.endsWith(".csv") ||
+    file.name.endsWith(".tsv");
   if (!valid) {
     ElMessage.error(t("notify.uploadInvalid"));
     return false;
@@ -60,7 +62,9 @@ export async function handleFile(file: File): Promise<boolean> {
     } else {
       const text = await file.text();
       editText = text;
-      const parsed = parseText(text);
+      // .tsv 强制按制表符解析（避免单元内容里的逗号干扰自动探测）
+      const forced = file.name.endsWith(".tsv") ? "\t" : undefined;
+      const parsed = parseText(text, forced);
       if (!parsed) {
         ElMessage.error(t("notify.notEnoughData"));
         return false;

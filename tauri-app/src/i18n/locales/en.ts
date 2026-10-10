@@ -2,7 +2,7 @@ export default {
   app: {
     title: "Data Visualization Tool",
     subtitle:
-      "Upload your Excel or CSV file to quickly generate interactive charts and visual reports, helping you understand and present your data better.",
+      "Upload your Excel, CSV or TSV file to quickly generate interactive charts and visual reports, helping you understand and present your data better.",
   },
   lang: {
     label: "Language",
@@ -13,7 +13,7 @@ export default {
     tab: "Upload Data",
     drop: "Drop file here, or",
     browse: "Browse File",
-    support: "Supports .xlsx, .xls, .csv formats",
+    support: "Supports .xlsx, .xls, .csv, .tsv formats",
     progress: "Upload Progress",
     fileName: "File Name",
     fileSize: "File Size",
@@ -91,7 +91,7 @@ export default {
     error: "Error",
     success: "Success",
     info: "Info",
-    uploadInvalid: "Please upload an Excel or CSV file",
+    uploadInvalid: "Please upload an Excel, CSV or TSV file",
     notEnoughData: "Not enough data in the file",
     uploadSuccess: "File uploaded successfully",
     uploadFailed: "Error processing file",
