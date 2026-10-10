@@ -14,6 +14,7 @@ export interface ChartSeries {
 export interface DatasetSnapshot {
   label?: string;
   data: any[];
+  type?: string; // 系列级图表类型（混合图：bar / line）
   backgroundColor?: any;
   borderColor?: any;
   borderWidth?: any;

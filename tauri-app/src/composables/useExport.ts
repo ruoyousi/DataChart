@@ -4,6 +4,7 @@ import { ElMessage } from "element-plus";
 import { i18n } from "../i18n";
 import { store } from "./store";
 import { buildSinglePageHtml, extractDatasets } from "../utils/htmlTemplate";
+import { buildChartSvg } from "../utils/chartSvg";
 import type { ChartSnapshot } from "../types";
 
 function t(key: string, params?: Record<string, any>): string {
@@ -118,6 +119,38 @@ async function exportPDF(
   ElMessage.success(t("notify.exportSuccess", { name: `${filename}.pdf` }));
 }
 
+/**
+ * 导出 SVG：基于数据快照生成「真矢量」SVG（无 canvas、无第三方库），
+ * 可无损缩放，适合印刷 / 设计稿引用。
+ */
+async function exportSVG(
+  filename: string,
+  width: number,
+  height: number,
+  whiteBg: boolean
+): Promise<void> {
+  const charts = collectSnapshots();
+  if (!charts.length) {
+    ElMessage.error(t("notify.exportHtmlFailed"));
+    return;
+  }
+  const svg = buildChartSvg(charts, {
+    width,
+    height,
+    whiteBg,
+    showLegend: store.showLegend,
+    showGrid: store.showGrid,
+    title: store.chartTitle || undefined,
+  });
+  const path = await save({
+    defaultPath: `${filename}.svg`,
+    filters: [{ name: "SVG", extensions: ["svg"] }],
+  });
+  if (!path) return;
+  await writeFile(path, new TextEncoder().encode(svg));
+  ElMessage.success(t("notify.exportSuccess", { name: `${filename}.svg` }));
+}
+
 // 导出图表（弹出系统保存对话框）
 export async function exportChart(): Promise<void> {
   const source =
@@ -133,12 +166,13 @@ export async function exportChart(): Promise<void> {
   const height = Number(store.exportHeight) || 600;
   const whiteBg = store.whiteBg;
 
-  if (format === "svg") {
-    ElMessage.info(t("export.svgNotSupport"));
-    return;
-  }
-
   try {
+    // svg：真矢量（数据驱动重绘，可无损缩放）
+    if (format === "svg") {
+      await exportSVG(filename, width, height, whiteBg);
+      return;
+    }
+
     // pdf：jsPDF 落盘
     if (format === "pdf") {
       await exportPDF(source.canvas, filename, width, height, whiteBg);

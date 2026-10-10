@@ -9,6 +9,7 @@ import chartjsSrc from "../assets/vendor/chart.umd.js?raw";
 export function extractDatasets(datasets: any[]): DatasetSnapshot[] {
   return datasets.map((d) => {
     const out: DatasetSnapshot = { label: d.label, data: d.data };
+    if (d.type) out.type = d.type;
     if (d.backgroundColor) out.backgroundColor = d.backgroundColor;
     if (d.borderColor) out.borderColor = d.borderColor;
     if (d.borderWidth) out.borderWidth = d.borderWidth;
