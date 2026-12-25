@@ -2,7 +2,8 @@
 name = "data-chart"
 version = "1.0.0"
 description = "数据可视化工具桌面应用"
-authors = ["yangxiaoming"]
+authors = ["xiaomingzong"]
+license = "MIT"
 edition = "2021"
 
 [build-dependencies]
