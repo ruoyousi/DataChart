@@ -2,6 +2,8 @@
 
 这是一个基于 Tauri + Vue 的学生成绩管理系统，提供数据可视化、图表展示和文件导出等功能。
 
+在线版（网页）：<https://data-chart.cd-ii.com>
+
 ## 📋 功能特性
 
 - 数据文件导入与解析（支持 `.xlsx` / `.xls` / `.csv` / `.tsv`）
@@ -89,6 +91,73 @@ DataChart/
 > - ✅ 确认通过了所有自动化测试用例
 > 
 > ### 
+
+## 🌐 在线部署（Cloudflare Workers）
+
+线上地址：<https://data-chart.cd-ii.com>（备用 <https://data-chart.yxming99.workers.dev>）
+
+网页版发布 `tauri-app/dist`，以 Cloudflare Workers「静态资源」托管，自定义域由 Workers 自动创建 DNS 记录并签发证书。**不要用 Cloudflare Pages 的自定义域**：Pages 需要 Zone.DNS 编辑权限（普通 wrangler OAuth 令牌没有），且同一域名若已挂在 Pages 项目上，Worker 侧不会再生成 DNS。
+
+### 部署配置
+
+`tauri-app/wrangler.toml`：
+
+```toml
+name = "data-chart"
+compatibility_date = "2025-12-01"
+workers_dev = true
+
+routes = [
+  { pattern = "data-chart.cd-ii.com", custom_domain = true }
+]
+
+[assets]
+directory = "./dist"
+```
+
+两个注意点：
+
+- `routes` 必须写在 `[assets]` 之前，否则会被 TOML 归入 assets 字段并报 `Unexpected fields`；
+- 纯静态资源 Worker 不要再写 `main` 入口，只声明 `[assets]`。
+
+### 部署步骤
+
+```bash
+# 1. 构建前端产物（网页版不需要 Tauri 打包）
+cd tauri-app
+npm install
+npm run build        # 产物输出到 tauri-app/dist
+
+# 2. 认证（二选一）
+npx wrangler login   # 浏览器 OAuth 授权
+```
+
+```powershell
+# 或者用环境变量（PowerShell）
+$env:CLOUDFLARE_API_TOKEN  = "<Cloudflare API token>"
+$env:CLOUDFLARE_ACCOUNT_ID = "<account id>"
+```
+
+```bash
+# 3. 部署（在 tauri-app 目录执行）
+cd tauri-app
+npx wrangler deploy
+```
+
+部署成功会输出 `https://data-chart.yxming99.workers.dev` 与 `data-chart.cd-ii.com (custom domain)`。
+
+### 部署后核对
+
+```powershell
+Resolve-DnsName data-chart.cd-ii.com -Server 1.1.1.1     # 返回 Cloudflare 代理 A 记录
+curl.exe -I https://data-chart.cd-ii.com/                 # 200 text/html
+curl.exe -I https://data-chart.cd-ii.com/assets/index-<hash>.js  # 200 text/javascript
+```
+
+- `/index.html` 会 307 跳转到 `/`，属 Workers 静态资源的正常行为；
+- 自定义域刚生效时首次访问可能返回 500，重试即 200（证书 / DNS 传播的瞬时状态）；
+- 构建产物文件名带内容 hash（如 `assets/index-Bli3Sy1H.js`），每次 `npm run build` 后文件名会变化，属正常；
+- 网页版全部逻辑在前端（xlsx 解析、Chart.js 渲染、导出），实测上传区、图表区、三个设置面板均正常渲染。
 
 ## 🔑 关键配置
 

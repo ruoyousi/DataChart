@@ -1,0 +1,14 @@
+# DataChart —— 静态站点（Vite 构建产物）Cloudflare Workers 部署配置
+# 部署：在 tauri-app 目录执行
+#   $env:CLOUDFLARE_API_TOKEN = "<token>"; $env:CLOUDFLARE_ACCOUNT_ID = "<account_id>"
+#   npx wrangler deploy
+name = "data-chart"
+compatibility_date = "2025-12-01"
+workers_dev = true
+
+routes = [
+  { pattern = "data-chart.cd-ii.com", custom_domain = true }
+]
+
+[assets]
+directory = "./dist"
